@@ -2,7 +2,6 @@
 
 namespace S3IO\Aws3\Aws\S3\S3Transfer\Models;
 
-use S3IO\Aws3\Aws\S3\S3ClientInterface;
 use S3IO\Aws3\Aws\S3\S3Transfer\Progress\AbstractTransferListener;
 use InvalidArgumentException;
 abstract class AbstractTransferRequest
@@ -13,21 +12,20 @@ abstract class AbstractTransferRequest
     /** @var AbstractTransferListener|null  */
     protected ?AbstractTransferListener $progressTracker;
     /** @var array */
+    protected array $singleObjectListeners;
+    /** @var array */
     protected array $config;
-    /** @var S3ClientInterface|null */
-    private ?S3ClientInterface $s3Client;
     /**
      * @param array $listeners
      * @param AbstractTransferListener|null $progressTracker
      * @param array $config
-     * @param S3ClientInterface|null $s3Client
      */
-    public function __construct(array $listeners, ?AbstractTransferListener $progressTracker, array $config, ?S3ClientInterface $s3Client = null)
+    public function __construct(array $listeners, ?AbstractTransferListener $progressTracker, array $config, array $singleObjectListeners = [])
     {
         $this->listeners = $listeners;
         $this->progressTracker = $progressTracker;
+        $this->singleObjectListeners = $singleObjectListeners;
         $this->config = $config;
-        $this->s3Client = $s3Client;
     }
     /**
      * Get current listeners.
@@ -48,18 +46,20 @@ abstract class AbstractTransferRequest
         return $this->progressTracker;
     }
     /**
+     * Get listeners that should receive single-object events.
+     *
+     * @return array
+     */
+    public function getSingleObjectListeners(): array
+    {
+        return $this->singleObjectListeners;
+    }
+    /**
      * @return array
      */
     public function getConfig(): array
     {
         return $this->config;
-    }
-    /**
-     * @return S3ClientInterface|null
-     */
-    public function getS3Client(): ?S3ClientInterface
-    {
-        return $this->s3Client;
     }
     /**
      * @param array $defaultConfig

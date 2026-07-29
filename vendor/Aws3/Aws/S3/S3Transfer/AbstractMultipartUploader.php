@@ -6,13 +6,11 @@ use S3IO\Aws3\Aws\CommandInterface;
 use S3IO\Aws3\Aws\CommandPool;
 use S3IO\Aws3\Aws\ResultInterface;
 use S3IO\Aws3\Aws\S3\S3ClientInterface;
-use S3IO\Aws3\Aws\S3\S3Transfer\Exception\S3TransferException;
 use S3IO\Aws3\Aws\S3\S3Transfer\Models\S3TransferManagerConfig;
 use S3IO\Aws3\Aws\S3\S3Transfer\Progress\AbstractTransferListener;
 use S3IO\Aws3\Aws\S3\S3Transfer\Progress\TransferListenerNotifier;
 use S3IO\Aws3\Aws\S3\S3Transfer\Progress\TransferProgressSnapshot;
 use S3IO\Aws3\GuzzleHttp\Promise\Coroutine;
-use S3IO\Aws3\GuzzleHttp\Promise\Create;
 use S3IO\Aws3\GuzzleHttp\Promise\PromiseInterface;
 use S3IO\Aws3\GuzzleHttp\Promise\PromisorInterface;
 use Throwable;
@@ -35,7 +33,7 @@ abstract class AbstractMultipartUploader implements PromisorInterface
     /** @var string|null */
     protected string|null $uploadId;
     /** @var array */
-    protected array $parts;
+    protected array $partsCompleted;
     /** @var array */
     protected array $onCompletionCallbacks = [];
     /** @var TransferListenerNotifier|null */
@@ -50,18 +48,18 @@ abstract class AbstractMultipartUploader implements PromisorInterface
      * - target_part_size_bytes: (int, optional)
      * - concurrency: (int, optional)
      * @param string|null $uploadId
-     * @param array $parts
+     * @param array $partsCompleted
      * @param TransferProgressSnapshot|null $currentSnapshot
      * @param TransferListenerNotifier|null $listenerNotifier
      */
-    public function __construct(S3ClientInterface $s3Client, array $requestArgs, array $config = [], ?string $uploadId = null, array $parts = [], ?TransferProgressSnapshot $currentSnapshot = null, ?TransferListenerNotifier $listenerNotifier = null)
+    public function __construct(S3ClientInterface $s3Client, array $requestArgs, array $config = [], ?string $uploadId = null, array $partsCompleted = [], ?TransferProgressSnapshot $currentSnapshot = null, ?TransferListenerNotifier $listenerNotifier = null)
     {
         $this->s3Client = $s3Client;
         $this->requestArgs = $requestArgs;
         $this->validateConfig($config);
         $this->config = $config;
         $this->uploadId = $uploadId;
-        $this->parts = $parts;
+        $this->partsCompleted = $partsCompleted;
         $this->currentSnapshot = $currentSnapshot;
         $this->listenerNotifier = $listenerNotifier;
     }
@@ -77,6 +75,18 @@ abstract class AbstractMultipartUploader implements PromisorInterface
      * @return PromiseInterface
      */
     abstract protected function processMultipartOperation(): PromiseInterface;
+    /**
+     * @param int $partSize
+     * @param array $requestArgs
+     * @param array $partData
+     *
+     * @return void
+     */
+    abstract protected function partCompleted(int $partSize, array $requestArgs, array $partData): void;
+    /**
+     * @return PromiseInterface
+     */
+    abstract protected function abortMultipartOperation(): PromiseInterface;
     /**
      * @return int
      */
@@ -115,9 +125,9 @@ abstract class AbstractMultipartUploader implements PromisorInterface
     /**
      * @return array
      */
-    public function getParts(): array
+    public function getPartsCompleted(): array
     {
-        return $this->parts;
+        return $this->partsCompleted;
     }
     /**
      * Get the current progress snapshot.
@@ -148,42 +158,35 @@ abstract class AbstractMultipartUploader implements PromisorInterface
         });
     }
     /**
-     * @return PromiseInterface
-     */
-    protected function abortMultipartOperation(): PromiseInterface
-    {
-        $abortMultipartUploadArgs = $this->requestArgs;
-        $abortMultipartUploadArgs['UploadId'] = $this->uploadId;
-        $command = $this->s3Client->getCommand('AbortMultipartUpload', $abortMultipartUploadArgs);
-        return $this->s3Client->executeAsync($command);
-    }
-    /**
      * @return void
      */
     protected function sortParts(): void
     {
-        usort($this->parts, function ($partOne, $partTwo) {
+        usort($this->partsCompleted, function ($partOne, $partTwo) {
             return $partOne['PartNumber'] <=> $partTwo['PartNumber'];
         });
     }
     /**
      * @param ResultInterface $result
      * @param CommandInterface $command
-     * @return void
+     *
+     * @return array
      */
-    protected function collectPart(ResultInterface $result, CommandInterface $command): void
+    protected function collectPart(ResultInterface $result, CommandInterface $command): array
     {
         $checksumResult = match ($command->getName()) {
             'UploadPart' => $result,
             'UploadPartCopy' => $result['CopyPartResult'],
             default => $result[$command->getName() . 'Result'],
         };
-        $partData = ['PartNumber' => $command['PartNumber'], 'ETag' => $checksumResult['ETag']];
+        $partNumber = $command['PartNumber'];
+        $partData = ['PartNumber' => $partNumber, 'ETag' => $checksumResult['ETag']];
         if (isset($command['ChecksumAlgorithm'])) {
             $checksumMemberName = 'Checksum' . strtoupper($command['ChecksumAlgorithm']);
             $partData[$checksumMemberName] = $checksumResult[$checksumMemberName] ?? null;
         }
-        $this->parts[] = $partData;
+        $this->partsCompleted[$partNumber] = $partData;
+        return $partData;
     }
     /**
      * @param \Iterator $commands
@@ -236,17 +239,6 @@ abstract class AbstractMultipartUploader implements PromisorInterface
             $this->abortMultipartOperation()->wait();
         }
         $this->listenerNotifier?->transferFail([AbstractTransferListener::REQUEST_ARGS_KEY => $this->requestArgs, AbstractTransferListener::PROGRESS_SNAPSHOT_KEY => $this->currentSnapshot, 'reason' => $reason]);
-    }
-    /**
-     * @param int $partSize
-     * @param array $requestArgs
-     * @return void
-     */
-    protected function partCompleted(int $partSize, array $requestArgs): void
-    {
-        $newSnapshot = new TransferProgressSnapshot($this->currentSnapshot->getIdentifier(), $this->currentSnapshot->getTransferredBytes() + $partSize, $this->currentSnapshot->getTotalBytes(), $this->currentSnapshot->getResponse(), $this->currentSnapshot->getReason());
-        $this->currentSnapshot = $newSnapshot;
-        $this->listenerNotifier?->bytesTransferred([AbstractTransferListener::REQUEST_ARGS_KEY => $requestArgs, AbstractTransferListener::PROGRESS_SNAPSHOT_KEY => $this->currentSnapshot]);
     }
     /**
      * @return void

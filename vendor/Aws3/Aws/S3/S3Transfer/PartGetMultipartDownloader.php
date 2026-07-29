@@ -12,25 +12,12 @@ final class PartGetMultipartDownloader extends AbstractMultipartDownloader
 {
     /**
      * @inheritDoc
-     *
-     * @return CommandInterface
      */
-    protected function nextCommand(): CommandInterface
+    protected function getFetchCommandArgs(): array
     {
-        if ($this->currentPartNo === 0) {
-            $this->currentPartNo = 1;
-        } else {
-            $this->currentPartNo++;
-        }
-        $nextRequestArgs = $this->downloadRequestArgs;
-        $nextRequestArgs['PartNumber'] = $this->currentPartNo;
-        if ($this->config['response_checksum_validation'] === 'when_supported') {
-            $nextRequestArgs['ChecksumMode'] = 'ENABLED';
-        }
-        if (!empty($this->eTag)) {
-            $nextRequestArgs['IfMatch'] = $this->eTag;
-        }
-        return $this->s3Client->getCommand(self::GET_OBJECT_COMMAND, $nextRequestArgs);
+        $nextCommandArgs = $this->downloadRequestArgs;
+        $nextCommandArgs['PartNumber'] = $this->currentPartNo;
+        return $nextCommandArgs;
     }
     /**
      * @inheritDoc
@@ -46,6 +33,6 @@ final class PartGetMultipartDownloader extends AbstractMultipartDownloader
         } else {
             $this->objectPartsCount = 1;
         }
-        $this->objectSizeInBytes = $this->computeObjectSizeFromContentRange($result['ContentRange'] ?? "");
+        $this->objectSizeInBytes = self::computeObjectSizeFromContentRange($result['ContentRange'] ?? "");
     }
 }

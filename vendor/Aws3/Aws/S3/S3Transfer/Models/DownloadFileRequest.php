@@ -25,7 +25,7 @@ final class DownloadFileRequest
     {
         $this->destination = $destination;
         $this->failsWhenDestinationExists = $failsWhenDestinationExists;
-        $this->downloadRequest = DownloadRequest::fromDownloadRequestAndDownloadHandler($downloadRequest, new FileDownloadHandler($destination, $failsWhenDestinationExists));
+        $this->downloadRequest = DownloadRequest::fromDownloadRequestAndDownloadHandler($downloadRequest, new FileDownloadHandler($destination, $failsWhenDestinationExists, $downloadRequest->getConfig()['resume_enabled'] ?? \false));
     }
     /**
      * @return string

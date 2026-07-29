@@ -166,7 +166,7 @@ class Amazon_Web_Services {
 	 * Instantiate a new AWS service client for the AWS SDK
 	 * using the defined AWS key and secret
 	 *
-	 * @return Aws An AWS object with an established connection.
+	 * @return Sdk An AWS object with an established connection.
 	 * @throws Exception AWS configuration/connection error.
 	 */
 	public function get_client() {

@@ -168,7 +168,13 @@ class S3EncryptionClientV2 extends AbstractCryptoClientV2
         $strategy = $this->getMetadataStrategy($args, $instructionFileSuffix);
         unset($args['@MetadataStrategy']);
         $envelope = new MetadataEnvelope();
-        return Promise\Create::promiseFor($this->encrypt(Psr7\Utils::streamFor($args['Body']), $args, $provider, $envelope))->then(function ($encryptedBodyStream) use ($args) {
+        $bodyStream = Psr7\Utils::streamFor($args['Body']);
+        // User-owned resource which should be detached instead of closed
+        // during garbage-collection
+        if (is_resource($args['Body'])) {
+            $bodyStream = \S3IO\Aws3\Aws\detach_on_close_stream($bodyStream);
+        }
+        return Promise\Create::promiseFor($this->encrypt($bodyStream, $args, $provider, $envelope))->then(function ($encryptedBodyStream) use ($args) {
             $hash = new PhpHash('sha256');
             $hashingEncryptedBodyStream = new HashingStream($encryptedBodyStream, $hash, self::getContentShaDecorator($args));
             return [$hashingEncryptedBodyStream, $args];

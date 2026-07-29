@@ -3,7 +3,6 @@
 namespace S3IO\Aws3\Aws\Api\Parser;
 
 use S3IO\Aws3\Aws\Api\Parser\Exception\ParserException;
-use S3IO\Aws3\Psr\Http\Message\ResponseInterface;
 trait PayloadParserTrait
 {
     /**

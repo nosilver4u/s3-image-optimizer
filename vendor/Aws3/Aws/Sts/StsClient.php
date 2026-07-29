@@ -6,7 +6,14 @@ use S3IO\Aws3\Aws\Arn\ArnParser;
 use S3IO\Aws3\Aws\AwsClient;
 use S3IO\Aws3\Aws\CacheInterface;
 use S3IO\Aws3\Aws\Credentials\Credentials;
+use S3IO\Aws3\Aws\HandlerList;
+use S3IO\Aws3\Aws\Middleware;
 use S3IO\Aws3\Aws\Result;
+use S3IO\Aws3\Aws\Retry\ConfigurationInterface as RetryConfigurationInterface;
+use S3IO\Aws3\Aws\Retry\ConfigurationProvider as RetryConfigurationProvider;
+use S3IO\Aws3\Aws\Retry\V3\OptIn as NewRetriesOptIn;
+use S3IO\Aws3\Aws\Retry\V3\RetryMiddleware as RetryV3Middleware;
+use S3IO\Aws3\Aws\RetryMiddleware;
 use S3IO\Aws3\Aws\Sts\RegionalEndpoints\ConfigurationProvider;
 /**
  * This client is used to interact with the **AWS Security Token Service (AWS STS)**.
@@ -62,6 +69,34 @@ class StsClient extends AwsClient
         }
         $this->addBuiltIns($args);
         parent::__construct($args);
+    }
+    public static function getArguments()
+    {
+        $args = parent::getArguments();
+        // Off-path STS keeps the default ClientResolver retry handling. The
+        // override below adds IDPCommunicationError as a transient error and
+        // is only registered when the AWS_NEW_RETRIES_2026 flag is on.
+        if (NewRetriesOptIn::isEnabled()) {
+            $args['retries']['fn'] = [__CLASS__, '_applyRetryConfig'];
+        }
+        return $args;
+    }
+    /**
+     * @internal Only invoked when AWS_NEW_RETRIES_2026=true. The off-path
+     *           uses the default ClientResolver::_apply_retries.
+     */
+    public static function _applyRetryConfig($value, array &$args, HandlerList $list): void
+    {
+        if (!$value) {
+            return;
+        }
+        $config = RetryConfigurationProvider::unwrap($value);
+        if ($config->getMode() === 'legacy') {
+            $decider = RetryMiddleware::createDefaultDecider($config->getMaxAttempts() - 1);
+            $list->appendSign(Middleware::retry($decider, null, $args['stats']['retries']), 'retry');
+            return;
+        }
+        $list->appendSign(RetryV3Middleware::wrap($config, ['collect_stats' => $args['stats']['retries'], 'service' => $args['service'], 'transient_error_codes' => ['IDPCommunicationError']]), 'retry');
     }
     /**
      * Creates credentials from the result of an STS operations

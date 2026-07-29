@@ -1,14 +1,12 @@
 <?php
 
+declare (strict_types=1);
 namespace S3IO\Aws3\GuzzleHttp;
 
 use S3IO\Aws3\Psr\Http\Message\MessageInterface;
 final class BodySummarizer implements BodySummarizerInterface
 {
-    /**
-     * @var int|null
-     */
-    private $truncateAt;
+    private ?int $truncateAt;
     public function __construct(?int $truncateAt = null)
     {
         $this->truncateAt = $truncateAt;
@@ -18,6 +16,10 @@ final class BodySummarizer implements BodySummarizerInterface
      */
     public function summarize(MessageInterface $message): ?string
     {
-        return $this->truncateAt === null ? Psr7\Message::bodySummary($message) : Psr7\Message::bodySummary($message, $this->truncateAt);
+        try {
+            return Psr7\Message::bodySummary($message, $this->truncateAt);
+        } catch (\Exception $e) {
+            return null;
+        }
     }
 }

@@ -5,6 +5,7 @@ namespace S3IO\Aws3\Aws\Crypto;
 use S3IO\Aws3\GuzzleHttp\Psr7;
 use S3IO\Aws3\GuzzleHttp\Psr7\AppendStream;
 use S3IO\Aws3\GuzzleHttp\Psr7\Stream;
+use S3IO\Aws3\Psr\Http\Message\StreamInterface;
 trait EncryptionTrait
 {
     private static $allowedOptions = ['Cipher' => \true, 'KeySize' => \true, 'Aad' => \true];
@@ -42,7 +43,7 @@ trait EncryptionTrait
      *
      * @internal
      */
-    public function encrypt(Stream $plaintext, array $cipherOptions, MaterialsProvider $provider, MetadataEnvelope $envelope)
+    public function encrypt(StreamInterface $plaintext, array $cipherOptions, MaterialsProvider $provider, MetadataEnvelope $envelope)
     {
         $materialsDescription = $provider->getMaterialsDescription();
         $cipherOptions = array_intersect_key($cipherOptions, self::$allowedOptions);
@@ -92,7 +93,7 @@ trait EncryptionTrait
      *
      * @internal
      */
-    protected function getEncryptingStream(Stream $plaintext, $cek, &$cipherOptions)
+    protected function getEncryptingStream(StreamInterface $plaintext, $cek, &$cipherOptions)
     {
         switch ($cipherOptions['Cipher']) {
             case 'gcm':

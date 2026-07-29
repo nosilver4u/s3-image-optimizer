@@ -2,7 +2,6 @@
 
 namespace S3IO\Aws3\Aws\S3\S3Transfer\Models;
 
-use S3IO\Aws3\Aws\S3\S3ClientInterface;
 use S3IO\Aws3\Aws\S3\S3Transfer\Exception\S3TransferException;
 use S3IO\Aws3\Aws\S3\S3Transfer\Progress\AbstractTransferListener;
 use S3IO\Aws3\Aws\S3\S3Transfer\S3TransferManager;
@@ -11,7 +10,7 @@ use S3IO\Aws3\Aws\S3\S3Transfer\Utils\FileDownloadHandler;
 use S3IO\Aws3\Aws\S3\S3Transfer\Utils\StreamDownloadHandler;
 final class DownloadRequest extends AbstractTransferRequest
 {
-    public static array $configKeys = ['response_checksum_validation' => 'string', 'multipart_download_type' => 'string', 'track_progress' => 'bool', 'target_part_size_bytes' => 'int'];
+    public static array $configKeys = ['response_checksum_validation' => 'string', 'multipart_download_type' => 'string', 'track_progress' => 'bool', 'concurrency' => 'int', 'resume_enabled' => 'bool', 'resume_file_path' => 'string', 'target_part_size_bytes' => 'int'];
     /** @var string|array|null */
     private string|array|null $source;
     /** @var array */
@@ -37,14 +36,18 @@ final class DownloadRequest extends AbstractTransferRequest
      *    in a range multipart download. If this parameter is not provided
      *    then it fallbacks to the transfer manager `target_part_size_bytes`
      *    config value.
+     *  - resume_enabled: (bool): To enable resuming a multipart download when a
+     *    failure occurs.
+     *  - resume_file_path (string, optional): To override the default resume file
+     *    location to be generated. If specified the file name must end in `.resume`
+     *     otherwise it will be added automatically.
      * @param AbstractDownloadHandler|null $downloadHandler
      * @param AbstractTransferListener[]|null $listeners
      * @param AbstractTransferListener|null $progressTracker
-     * @param S3ClientInterface|null $s3Client
      */
-    public function __construct(string|array|null $source, array $downloadRequestArgs = [], array $config = [], ?AbstractDownloadHandler $downloadHandler = null, array $listeners = [], ?AbstractTransferListener $progressTracker = null, ?S3ClientInterface $s3Client = null)
+    public function __construct(string|array|null $source, array $downloadRequestArgs = [], array $config = [], ?AbstractDownloadHandler $downloadHandler = null, array $listeners = [], ?AbstractTransferListener $progressTracker = null)
     {
-        parent::__construct($listeners, $progressTracker, $config, $s3Client);
+        parent::__construct($listeners, $progressTracker, $config);
         $this->source = $source;
         $this->downloadRequestArgs = $downloadRequestArgs;
         $this->config = $config;

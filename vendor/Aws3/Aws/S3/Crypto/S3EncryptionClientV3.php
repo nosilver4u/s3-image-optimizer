@@ -225,11 +225,17 @@ class S3EncryptionClientV3 extends AbstractCryptoClientV3
         }
         $algorithmSuite = AlgorithmSuite::validateCommitmentPolicyOnEncrypt($cipherOptions, $keyCommitmentPolicy);
         $envelope = new MetadataEnvelope();
+        $bodyStream = Psr7\Utils::streamFor($args['Body']);
+        // User-owned resource which should be detached instead of closed
+        // during garbage-collection
+        if (is_resource($args['Body'])) {
+            $bodyStream = \S3IO\Aws3\Aws\detach_on_close_stream($bodyStream);
+        }
         return Promise\Create::promiseFor(
             //= ../specification/s3-encryption/client.md#required-api-operations
             //= type=implication
             //# - PutObject MUST encrypt its input data before it is uploaded to S3.
-            $this->encrypt(Psr7\Utils::streamFor($args['Body']), $algorithmSuite, $options, $provider, $envelope)
+            $this->encrypt($bodyStream, $algorithmSuite, $options, $provider, $envelope)
         )->then(function ($encryptedBodyStream) use ($args) {
             $hash = new PhpHash('sha256');
             $hashingEncryptedBodyStream = new HashingStream($encryptedBodyStream, $hash, self::getContentShaDecorator($args));

@@ -8,7 +8,6 @@ use S3IO\Aws3\Aws\Retry\QuotaManager;
 use S3IO\Aws3\Aws\Retry\RateLimiter;
 use S3IO\Aws3\Aws\Retry\RetryHelperTrait;
 use Exception;
-use S3IO\Aws3\GuzzleHttp\Exception\RequestException;
 use S3IO\Aws3\GuzzleHttp\Promise;
 use S3IO\Aws3\Psr\Http\Message\RequestInterface;
 /**
@@ -41,17 +40,13 @@ class RetryMiddlewareV2
     }
     public static function createDefaultDecider(QuotaManager $quotaManager, $maxAttempts = 3, $options = [])
     {
-        $retryCurlErrors = [];
-        if (extension_loaded('curl')) {
-            $retryCurlErrors[\CURLE_RECV_ERROR] = \true;
-        }
-        return function ($attempts, CommandInterface $command, $result) use ($options, $quotaManager, $retryCurlErrors, $maxAttempts) {
+        return function ($attempts, CommandInterface $command, $result) use ($options, $quotaManager, $maxAttempts) {
             // Release retry tokens back to quota on a successful result
             $quotaManager->releaseToQuota($result);
             // Allow command-level option to override this value
             // # of attempts = # of retries + 1
             $maxAttempts = null !== $command['@retries'] ? $command['@retries'] + 1 : $maxAttempts;
-            $isRetryable = self::isRetryable($result, $retryCurlErrors, $options);
+            $isRetryable = self::isRetryable($result, $options);
             if ($isRetryable) {
                 // Retrieve retry tokens and check if quota has been exceeded
                 if (!$quotaManager->hasRetryQuota($result)) {
@@ -107,9 +102,11 @@ class RetryMiddlewareV2
             }
             if ($value instanceof Exception || $value instanceof \Throwable) {
                 if (!$decider($attempts, $cmd, $value)) {
+                    $callback = null;
                     return Promise\Create::rejectionFor($this->bindStatsToReturn($value, $requestStats));
                 }
             } elseif ($value instanceof ResultInterface && !$decider($attempts, $cmd, $value)) {
+                $callback = null;
                 return $this->bindStatsToReturn($value, $requestStats);
             }
             $delayBy = $delayer($attempts++);
@@ -148,7 +145,7 @@ class RetryMiddlewareV2
         }
         return min(1000 * $rand * pow(2, $attempts), $this->maxBackoff);
     }
-    private static function isRetryable($result, $retryCurlErrors, $options = [])
+    private static function isRetryable($result, $options = [])
     {
         $errorCodes = self::$standardThrottlingErrors + self::$standardTransientErrors;
         if (!empty($options['transient_error_codes']) && is_array($options['transient_error_codes'])) {
@@ -165,11 +162,6 @@ class RetryMiddlewareV2
         if (!empty($options['status_codes']) && is_array($options['status_codes'])) {
             foreach ($options['status_codes'] as $code) {
                 $statusCodes[$code] = \true;
-            }
-        }
-        if (!empty($options['curl_errors']) && is_array($options['curl_errors'])) {
-            foreach ($options['curl_errors'] as $code) {
-                $retryCurlErrors[$code] = \true;
             }
         }
         if ($result instanceof Exception || $result instanceof \Throwable) {
@@ -196,18 +188,6 @@ class RetryMiddlewareV2
         $status = $result->getStatusCode();
         if (!is_null($status) && isset($statusCodes[$status])) {
             return \true;
-        }
-        if (count($retryCurlErrors) && ($previous = $result->getPrevious()) && $previous instanceof RequestException) {
-            if (method_exists($previous, 'getHandlerContext')) {
-                $context = $previous->getHandlerContext();
-                return !empty($context['errno']) && isset($retryCurlErrors[$context['errno']]);
-            }
-            $message = $previous->getMessage();
-            foreach (array_keys($retryCurlErrors) as $curlError) {
-                if (strpos($message, 'cURL error ' . $curlError . ':') === 0) {
-                    return \true;
-                }
-            }
         }
         // Check error shape for the retryable trait
         if (!empty($errorShape = $result->getAwsErrorShape())) {

@@ -221,7 +221,7 @@ trait DecryptionTraitV2
         switch ($cipherOptions['Cipher']) {
             case 'gcm':
                 $cipherOptions['Tag'] = $this->getTagFromCiphertextStream($cipherTextStream, $cipherOptions['TagLength']);
-                $cipherOptions['Aad'] = isset($cipherOptions['Aad']) ? $cipherOptions['Aad'] + $algorithmSuiteIdAsBytes : $algorithmSuiteIdAsBytes;
+                $cipherOptions['Aad'] = isset($cipherOptions['Aad']) ? $cipherOptions['Aad'] . $algorithmSuiteIdAsBytes : $algorithmSuiteIdAsBytes;
                 return new AesGcmDecryptingStream($this->getStrippedCiphertextStream($cipherTextStream, $cipherOptions['TagLength']), $derivedEncryptionKey, $cipherOptions['Iv'], $cipherOptions['Tag'], $cipherOptions['Aad'], $cipherOptions['TagLength'] ?: null, $cipherOptions['KeySize']);
             default:
                 throw new CryptoException("Unsupported Cipher used for key commitment messages." . " Found {$cipherOptions["Cipher"]}. Only 'gcm' is supported.");

@@ -9,31 +9,18 @@ final class RangeGetMultipartDownloader extends AbstractMultipartDownloader
 {
     /**
      * @inheritDoc
-     *
-     * @return CommandInterface
      */
-    protected function nextCommand(): CommandInterface
+    protected function getFetchCommandArgs(): array
     {
-        if ($this->currentPartNo === 0) {
-            $this->currentPartNo = 1;
-        } else {
-            $this->currentPartNo++;
-        }
-        $nextRequestArgs = $this->downloadRequestArgs;
+        $nextCommandArgs = $this->downloadRequestArgs;
         $partSize = $this->config['target_part_size_bytes'];
         $from = ($this->currentPartNo - 1) * $partSize;
         $to = $this->currentPartNo * $partSize - 1;
         if ($this->objectSizeInBytes !== 0) {
             $to = min($this->objectSizeInBytes, $to);
         }
-        $nextRequestArgs['Range'] = "bytes={$from}-{$to}";
-        if ($this->config['response_checksum_validation'] === 'when_supported') {
-            $nextRequestArgs['ChecksumMode'] = 'ENABLED';
-        }
-        if (!empty($this->eTag)) {
-            $nextRequestArgs['IfMatch'] = $this->eTag;
-        }
-        return $this->s3Client->getCommand(self::GET_OBJECT_COMMAND, $nextRequestArgs);
+        $nextCommandArgs['Range'] = "bytes={$from}-{$to}";
+        return $nextCommandArgs;
     }
     /**
      * @inheritDoc
@@ -46,7 +33,7 @@ final class RangeGetMultipartDownloader extends AbstractMultipartDownloader
     {
         // Assign object size just if needed.
         if ($this->objectSizeInBytes === 0) {
-            $this->objectSizeInBytes = $this->computeObjectSizeFromContentRange($result['ContentRange'] ?? "");
+            $this->objectSizeInBytes = self::computeObjectSizeFromContentRange($result['ContentRange'] ?? "");
         }
         $partSize = $this->config['target_part_size_bytes'];
         if ($this->objectSizeInBytes > $partSize) {

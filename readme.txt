@@ -74,6 +74,7 @@ Most problems we've seen are either permissions-related, or covered by the timeo
 = 3.0.1 =
 *Release Date - July 29, 2026*
 
+* updated: AWS SDK to latest version
 * fixed: previous/first buttons disabled incorrectly during bulk operation
 * fixed: use WP_Filesystem instead of direct PHP filesystem calls where possible
 

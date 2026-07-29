@@ -44,7 +44,7 @@ trait EncryptionTraitV2
      *s
      * @internal
      */
-    public function encrypt(Stream $plaintext, array $options, MaterialsProviderV2 $provider, MetadataEnvelope $envelope)
+    public function encrypt(StreamInterface $plaintext, array $options, MaterialsProviderV2 $provider, MetadataEnvelope $envelope)
     {
         $options = array_change_key_case($options);
         $cipherOptions = array_intersect_key($options['@cipheroptions'], self::$allowedOptions);
@@ -102,7 +102,7 @@ trait EncryptionTraitV2
      *
      * @internal
      */
-    protected function getEncryptingStream(Stream $plaintext, $cek, &$cipherOptions)
+    protected function getEncryptingStream(StreamInterface $plaintext, $cek, &$cipherOptions)
     {
         switch ($cipherOptions['Cipher']) {
             // Only 'gcm' is supported for encryption currently

@@ -30,7 +30,7 @@ trait EncryptionTraitV3
      * Builds an AesStreamInterface and populates encryption metadata into the
      * supplied envelope.
      *
-     * @param Stream $plaintext Plain-text data to be encrypted using the
+     * @param StreamInterface $plaintext Plain-text data to be encrypted using the
      *                          materials, algorithm, and data provided.
      * @param AlgorithmSuite $algorithmSuite Algorithm Suite for use in encryption
      * @param array $options    Options for use in encryption, including cipher
@@ -47,7 +47,7 @@ trait EncryptionTraitV3
      *s
      * @internal
      */
-    public function encrypt(Stream $plaintext, AlgorithmSuite $algorithmSuite, array $options, MaterialsProviderV3 $provider, MetadataEnvelope $envelope): AppendStream
+    public function encrypt(StreamInterface $plaintext, AlgorithmSuite $algorithmSuite, array $options, MaterialsProviderV3 $provider, MetadataEnvelope $envelope): AppendStream
     {
         $options = array_change_key_case($options);
         $cipherOptions = array_intersect_key($options['@cipheroptions'], self::$allowedOptions);
@@ -85,7 +85,7 @@ trait EncryptionTraitV3
             return $this->encryptNonCommitingStream($plaintext, $cipherOptions, $keys, $materialsDescription, $aesName, $provider, $envelope);
         }
     }
-    private function encryptNonCommitingStream(Stream $plaintext, array &$cipherOptions, array $keys, array $materialsDescription, string $aesName, MaterialsProviderV3 $provider, MetadataEnvelope $envelope): AppendStream
+    private function encryptNonCommitingStream(StreamInterface $plaintext, array &$cipherOptions, array $keys, array $materialsDescription, string $aesName, MaterialsProviderV3 $provider, MetadataEnvelope $envelope): AppendStream
     {
         //= ../specification/s3-encryption/encryption.md#content-encryption
         //# The generated IV or Message ID MUST be set or returned from the
@@ -116,7 +116,7 @@ trait EncryptionTraitV3
         }
         return $encryptingStream;
     }
-    private function encryptCommitingStream(Stream $plaintext, AlgorithmSuite $algorithmSuite, array &$options, array $keys, array $materialsDescription, MaterialsProviderV3 $provider, MetadataEnvelope $envelope): AppendStream
+    private function encryptCommitingStream(StreamInterface $plaintext, AlgorithmSuite $algorithmSuite, array &$options, array $keys, array $materialsDescription, MaterialsProviderV3 $provider, MetadataEnvelope $envelope): AppendStream
     {
         //= ../specification/s3-encryption/encryption.md#content-encryption
         //# The generated IV or Message ID MUST be set or returned from the
@@ -169,7 +169,7 @@ trait EncryptionTraitV3
      * Generates a stream that wraps the plaintext with the proper cipher and
      * uses the content encryption key (CEK) to encrypt the data when read.
      *
-     * @param Stream $plaintext Plain-text data to be encrypted using the
+     * @param StreamInterface $plaintext Plain-text data to be encrypted using the
      *                          materials, algorithm, and data provided.
      * @param string $cek A content encryption key for use by the stream for
      *                    encrypting the plaintext data.
@@ -180,7 +180,7 @@ trait EncryptionTraitV3
      *
      * @internal
      */
-    protected function getNonCommittingEncryptingStream(Stream $plaintext, string $cek, array &$cipherOptions): AppendStream
+    protected function getNonCommittingEncryptingStream(StreamInterface $plaintext, string $cek, array &$cipherOptions): AppendStream
     {
         // Only 'gcm' is supported for encryption currently
         switch ($cipherOptions['Cipher']) {
@@ -215,7 +215,7 @@ trait EncryptionTraitV3
      * Generates a stream that wraps the plaintext with the proper cipher and
      * uses the content encryption key (CEK) to encrypt the data when read.
      *
-     * @param Stream $plaintext Plain-text data to be encrypted using the
+     * @param StreamInterface $plaintext Plain-text data to be encrypted using the
      *                          materials, algorithm, and data provided.
      * @param string $cek A content encryption key for use by the stream for
      *                    encrypting the plaintext data.
@@ -229,7 +229,7 @@ trait EncryptionTraitV3
      *
      * @internal
      */
-    protected function getCommitingEncryptionStream(Stream $plaintext, string $dek, array &$cipherOptions, string $messageId, AlgorithmSuite $algorithmSuite): array
+    protected function getCommitingEncryptionStream(StreamInterface $plaintext, string $dek, array &$cipherOptions, string $messageId, AlgorithmSuite $algorithmSuite): array
     {
         $algorithmSuiteIdAsBytes = pack('n', $algorithmSuite->getId());
         //= ../specification/s3-encryption/key-derivation.md#hkdf-operation
@@ -292,9 +292,9 @@ trait EncryptionTraitV3
                 $cipherOptions['TagLength'] = $algorithmSuite->getCipherTagLengthInBytes();
                 $encryptClass = self::$encryptClasses[$algorithmSuite->getCipherName()];
                 if (!empty($cipherOptions['Aad'])) {
-                    trigger_error("'Aad' has been supplied for content encryption" . " with " . $encryptClass->getAesName() . ". The" . " PHP SDK encryption client can decrypt an object" . " encrypted in this way, but other AWS SDKs may not be" . " able to.", \E_USER_NOTICE);
+                    trigger_error("'Aad' has been supplied for content encryption" . " with " . $encryptClass::getStaticAesName() . ". The" . " PHP SDK encryption client can decrypt an object" . " encrypted in this way, but other AWS SDKs may not be" . " able to.", \E_USER_NOTICE);
                 }
-                $cipherOptions['Aad'] = isset($cipherOptions['Aad']) ? $cipherOptions['Aad'] + $algorithmSuiteIdAsBytes : $algorithmSuiteIdAsBytes;
+                $cipherOptions['Aad'] = isset($cipherOptions['Aad']) ? $cipherOptions['Aad'] . $algorithmSuiteIdAsBytes : $algorithmSuiteIdAsBytes;
                 //= ../specification/s3-encryption/key-derivation.md#hkdf-operation
                 //= type=implication
                 //# The client MUST initialize the cipher, or call an AES-GCM encryption API,

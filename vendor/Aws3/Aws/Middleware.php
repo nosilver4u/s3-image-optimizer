@@ -65,11 +65,11 @@ final class Middleware
     public static function validation(Service $api, ?Validator $validator = null)
     {
         $validator = $validator ?: new Validator();
+        if ($api->isModifiedModel()) {
+            $api = new Service($api->getDefinition(), $api->getProvider());
+        }
         return function (callable $handler) use ($api, $validator) {
             return function (CommandInterface $command, ?RequestInterface $request = null) use ($api, $validator, $handler) {
-                if ($api->isModifiedModel()) {
-                    $api = new Service($api->getDefinition(), $api->getProvider());
-                }
                 $operation = $api->getOperation($command->getName());
                 $validator->validate($command->getName(), $operation->getInput(), $command->toArray());
                 return $handler($command, $request);
@@ -282,8 +282,8 @@ final class Middleware
      */
     public static function mapRequest(callable $f)
     {
-        return function (callable $handler) use ($f) {
-            return function (CommandInterface $command, ?RequestInterface $request = null) use ($handler, $f) {
+        return static function (callable $handler) use ($f) {
+            return static function (CommandInterface $command, ?RequestInterface $request = null) use ($handler, $f) {
                 return $handler($command, $f($request));
             };
         };

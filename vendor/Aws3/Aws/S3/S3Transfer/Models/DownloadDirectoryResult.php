@@ -9,8 +9,8 @@ final class DownloadDirectoryResult
     private int $objectsDownloaded;
     /** @var int */
     private int $objectsFailed;
-    /** @var Throwable|null */
-    private ?Throwable $reason;
+    /** @var \Throwable|null */
+    private ?\Throwable $reason;
     /**
      * @param int $objectsDownloaded
      * @param int $objectsFailed
@@ -36,6 +36,9 @@ final class DownloadDirectoryResult
     {
         return $this->objectsFailed;
     }
+    /**
+     * @return Throwable|null
+     */
     public function getReason(): ?Throwable
     {
         return $this->reason;

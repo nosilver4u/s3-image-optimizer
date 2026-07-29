@@ -144,7 +144,7 @@ final class SingleProgressTracker extends AbstractTransferListener implements Pr
         } else {
             $this->progressBar->setPercentCompleted(100);
         }
-        $this->progressBar->getProgressBarFormat()->setArgs(['transferred' => $this->currentSnapshot->getTransferredBytes(), 'to_be_transferred' => $this->currentSnapshot->getTotalBytes(), 'unit' => 'B']);
+        $this->progressBar->getProgressBarFormat()->setArgs(['transferred' => min($this->currentSnapshot->getTransferredBytes(), $this->currentSnapshot->getTotalBytes()), 'to_be_transferred' => $this->currentSnapshot->getTotalBytes(), 'unit' => 'B']);
         // Display progress
         if ($this->showProgressOnUpdate) {
             $this->showProgress();
