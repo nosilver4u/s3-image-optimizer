@@ -310,20 +310,31 @@ class Bulk extends Base {
 	 */
 	public function bulk_table_nav( $already_optimized ) {
 		?>
-		<div class="tablenav s3io-aux-table" style="display:none">
-			<div class="tablenav-pages s3io-table">
-				<span class="displaying-num s3io-table">
+		<div class="s3io-tablenav s3io-table" style="display:none">
+			<div class="s3io-search-form"></div>
+			<div class="s3io-search-controls"></div>
+			<div class="s3io-tablenav-pages s3io-table">
+				<div class="displaying-num s3io-table">
 					<?php /* translators: %s: number of images (wrapped in a <span> element) */ ?>
 					<?php \printf( \esc_html__( '%s images', 's3-image-optimizer' ), '<span class="s3io-table-count">' . \esc_html( \number_format( $already_optimized ) ) . '</span>' ); ?>
-				</span>
-				<span class="pagination-links s3io-table">
+				</div>
+				<div class="pagination-links s3io-table">
 					<a class="tablenav-pages-navspan button first-page">&laquo;</a>
 					<a class="tablenav-pages-navspan button prev-page">&lsaquo;</a>
-					<?php \esc_html_e( 'page', 's3-image-optimizer' ); ?> <span class="current-page"></span> <?php \esc_html_e( 'of', 's3-image-optimizer' ); ?>
-					<span class="total-pages"></span>
+					<?php /* translators: 1: current page in list of images 2: total pages for list of images */ ?>
+					<div class="current-page-info">
+						<?php
+						printf(
+							/* translators: 1: current page in list of images 2: total pages for list of images */
+							esc_html__( 'page %1$s of %2$s', 's3-image-optimizer' ),
+							'<span class="current-page">1</span>',
+							'<span class="total-pages">0</span>'
+						);
+						?>
+					</div>
 					<a class="tablenav-pages-navspan button next-page">&rsaquo;</a>
 					<a class="tablenav-pages-navspan button last-page">&raquo;</a>
-				</span>
+				</div>
 			</div>
 		</div>
 		<?php

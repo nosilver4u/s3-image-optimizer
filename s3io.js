@@ -174,7 +174,7 @@ jQuery(document).ready(function($) {
 		$('.prev-page').addClass('disabled');
 		$('.first-page').addClass('disabled');
 		if (s3io_vars.image_count >= 50) {
-			$('.tablenav').show();
+			$('.s3io-tablenav').show();
 		} else {
 			$('.next-page').addClass('disabled');
 			$('.last-page').addClass('disabled');
@@ -323,7 +323,7 @@ jQuery(document).ready(function($) {
 		s3io_vars.image_count++;
 		if (s3io_vars.image_count >= 50) {
 			s3io_total_pages = Math.ceil(s3io_vars.image_count / 50);
-			$('.tablenav').show();
+			$('.s3io-tablenav').show();
 			$('.total-pages').text(s3ioNumberFormat.format(s3io_total_pages));
 			$('.next-page').removeClass('disabled');
 			$('.last-page').removeClass('disabled');
