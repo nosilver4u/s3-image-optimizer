@@ -2,7 +2,7 @@
 Contributors: nosilver4u
 Tags: s3, image, optimize, compression, wp-cli
 Tested up to: 7.0
-Stable tag: 3.0.0
+Stable tag: 3.0.1
 License: GPLv3
 
 Compress images in Amazon S3 buckets using lossless and lossy optimization methods via the EWWW Image Optimizer.
@@ -72,9 +72,10 @@ Most problems we've seen are either permissions-related, or covered by the timeo
 == Changelog ==
 
 = 3.0.1 =
-*Release Date - TBD*
+*Release Date - July 29, 2026*
 
 * fixed: previous/first buttons disabled incorrectly during bulk operation
+* fixed: use WP_Filesystem instead of direct PHP filesystem calls where possible
 
 = 3.0.0 =
 *Release Date - March 4, 2026*

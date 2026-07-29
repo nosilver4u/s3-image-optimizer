@@ -92,7 +92,7 @@ class S3IO_CLI extends WP_CLI_Command {
 		$upload_dir = wp_upload_dir();
 		$upload_dir = trailingslashit( $upload_dir['basedir'] ) . 's3io/';
 		if ( ! is_dir( $upload_dir ) ) {
-			$mkdir = mkdir( $upload_dir );
+			$mkdir = wp_mkdir_p( $upload_dir );
 			if ( ! $mkdir ) {
 				WP_CLI::error( __( 'Could not create the s3io folder within the WordPress uploads folder, please adjust the permissions and try again.', 's3-image-optimizer' ) );
 			}

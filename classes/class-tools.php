@@ -25,13 +25,6 @@ class Tools extends Base {
 	use Utils;
 
 	/**
-	 * A list of images processed in a given loop/iteration.
-	 *
-	 * @var array $images_found
-	 */
-	protected $images_found = array();
-
-	/**
 	 * Setup the class and get things rolling.
 	 */
 	public function __construct() {
@@ -207,6 +200,7 @@ class Tools extends Base {
 		}
 		\s3io()->errors = array();
 
+		$client = false;
 		try {
 			$client = \s3io()->amazon_web_services->get_client();
 		} catch ( AwsException | S3Exception | Exception $e ) {
@@ -481,6 +475,7 @@ class Tools extends Base {
 		}
 		\s3io()->errors = array();
 
+		$client = false;
 		try {
 			$client = \s3io()->amazon_web_services->get_client();
 		} catch ( AwsException | S3Exception | Exception $e ) {

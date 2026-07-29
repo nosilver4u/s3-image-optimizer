@@ -26,28 +26,28 @@ final class Plugin extends Base {
 	/**
 	 * The one and only true S3IO\Plugin
 	 *
-	 * @var object|S3IO\Plugin $instance
+	 * @var object|Plugin $instance
 	 */
 	private static $instance;
 
 	/**
 	 * Amazon Web Services object.
 	 *
-	 * @var object|S3IO\Amazon_Web_Services $amazon_web_services
+	 * @var object|Amazon_Web_Services $amazon_web_services
 	 */
 	public $amazon_web_services;
 
 	/**
 	 * Bulk optimizer object.
 	 *
-	 * @var object|S3IO\Bulk $bulk
+	 * @var object|Bulk $bulk
 	 */
 	public $bulk;
 
 	/**
 	 * Tools object.
 	 *
-	 * @var object|S3IO\Tools $tools
+	 * @var object|Tools $tools
 	 */
 	public $tools;
 
@@ -261,7 +261,6 @@ final class Plugin extends Base {
 	 */
 	public function admin_init() {
 		$this->debug_message( '<b>' . __METHOD__ . '()</b>' );
-		\register_setting( 's3io_options', 's3io_verion' );
 		\register_setting( 's3io_options', 's3io_bucketlist', array( $this, 'bucketlist_sanitize' ) );
 		\register_setting( 's3io_options', 's3io_dospaces', 'trim' );
 		\register_setting( 's3io_options', 's3io_aws_access_key_id', 'trim' );

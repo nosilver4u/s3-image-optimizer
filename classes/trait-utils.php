@@ -37,6 +37,13 @@ trait Utils {
 	protected $filesystem = false;
 
 	/**
+	 * A list of images processed in a given loop/iteration.
+	 *
+	 * @var array $images_found
+	 */
+	protected $images_found = array();
+
+	/**
 	 * Generates css include for progress bars to match admin style.
 	 */
 	public function progressbar_style() {
@@ -172,7 +179,7 @@ trait Utils {
 			\add_action( 'admin_notices', array( $this, 'make_upload_dir_remote_error' ) );
 			return \trailingslashit( $upload_dir['basedir'] ) . 's3io/';
 		}
-		if ( ! \is_writable( $upload_dir['basedir'] ) ) {
+		if ( ! $this->is_writable( $upload_dir['basedir'] ) ) {
 			$this->debug_message( 'upload_dir is not writable' );
 			\add_action( 'admin_notices', array( $this, 'make_upload_dir_failed' ) );
 			return false;
@@ -186,7 +193,7 @@ trait Utils {
 				return false;
 			}
 		}
-		if ( ! is_writable( $upload_dir ) ) {
+		if ( ! $this->is_writable( $upload_dir ) ) {
 			$this->debug_message( "$upload_dir is not writable" );
 			\add_action( 'admin_notices', array( $this, 'make_upload_dir_write_error' ) );
 			return false;
@@ -532,6 +539,17 @@ trait Utils {
 	}
 
 	/**
+	 * Check if a file/directory is writable.
+	 *
+	 * @param string $file The path to check.
+	 * @return bool True if it is, false if it ain't.
+	 */
+	public function is_writable( $file ) {
+		$this->get_filesystem();
+		return $this->filesystem->is_writable( $file );
+	}
+
+	/**
 	 * Check filesize, and prevent errors by ensuring file exists, and that the cache has been cleared.
 	 *
 	 * @param string $file The name of the file.
@@ -577,7 +595,7 @@ trait Utils {
 		if ( false !== \strpos( $file, $wp_dir ) ) {
 			return \wp_delete_file_from_directory( $file, $wp_dir );
 		}
-		return false;
+		return \wp_delete_file( $file );
 	}
 
 	/**
@@ -695,10 +713,10 @@ trait Utils {
 				return 'image/svg+xml';
 			default:
 				if ( empty( $pathextension ) && ! $this->stream_wrapped( $path ) && $this->is_file( $path ) ) {
-					return $this->mimetype( $path, 'i' );
+					return $this->mimetype( $path );
 				}
-				return false;
 		}
+		return false;
 	}
 
 	/**
@@ -732,10 +750,10 @@ trait Utils {
 		} elseif ( \function_exists( '\ini_get' ) ) {
 			$memory_limit = \ini_get( 'memory_limit' );
 		} else {
+			// Conservative default, current usage + 16M.
+			$current_memory = \memory_get_usage( true );
+			$memory_limit   = \round( $current_memory / ( 1024 * 1024 ) ) + 16;
 			if ( ! \defined( 'EIO_MEMORY_LIMIT' ) ) {
-				// Conservative default, current usage + 16M.
-				$current_memory = \memory_get_usage( true );
-				$memory_limit   = \round( $current_memory / ( 1024 * 1024 ) ) + 16;
 				define( 'EIO_MEMORY_LIMIT', $memory_limit );
 			}
 		}
@@ -846,6 +864,6 @@ trait Utils {
 		}
 		// Because encoded ampersands in the filename break things.
 		$url = \html_entity_decode( $url );
-		return \parse_url( $url, $component );
+		return \wp_parse_url( $url, $component );
 	}
 }

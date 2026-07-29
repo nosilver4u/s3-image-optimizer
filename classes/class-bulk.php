@@ -486,18 +486,13 @@ class Bulk extends Base {
 		$images         = array();
 		$image_count    = 0;
 		$scan_count     = 0;
-		$field_formats  = array(
-			'%s', // bucket.
-			'%s', // path.
-			'%d', // image_size.
-			'%d', // pending.
-		);
 
 		$this->check_bulk_options( $_REQUEST );
 
 		$original_extensions = array( 'png', 'jpg', 'jpeg', 'gif' );
 
 		/* $start = microtime( true ); */
+		$client = false;
 		try {
 			$client = \s3io()->amazon_web_services->get_client();
 		} catch ( AwsException | S3Exception | Exception $e ) {
@@ -636,7 +631,7 @@ class Bulk extends Base {
 							if ( ! \function_exists( 'ewww_image_optimizer_mass_insert' ) ) {
 								\wp_die( \wp_json_encode( array( 'error' => \esc_html__( 'Please update EWWW Image Optimizer to the latest version.', 's3-image-optimizer' ) ) ) );
 							}
-							\ewww_image_optimizer_mass_insert( $wpdb->s3io_images, $images, $field_formats );
+							\ewww_image_optimizer_mass_insert( $wpdb->s3io_images, $images );
 							$this->debug_message( "saved queue to db after checking $scan_count and finding $image_count" );
 							if ( $verbose && $wpcli ) {
 								\WP_CLI::line( \__( 'Saved queue to database.', 's3-image-optimizer' ) );
@@ -688,7 +683,7 @@ class Bulk extends Base {
 				\wp_die( \wp_json_encode( array( 'error' => \esc_html__( 'Please update EWWW Image Optimizer to the latest version.', 's3-image-optimizer' ) ) ) );
 			}
 			$this->debug_message( 'saving queue to db' );
-			\ewww_image_optimizer_mass_insert( $wpdb->s3io_images, $images, $field_formats );
+			\ewww_image_optimizer_mass_insert( $wpdb->s3io_images, $images );
 		}
 		\update_option( 's3io_buckets_scanned', '', false );
 		$this->check_webp_copies();
@@ -800,6 +795,7 @@ class Bulk extends Base {
 			$this->flush_output_to_cli( $s3io_error, 'error' );
 			\wp_die( \wp_json_encode( array( 'error' => $s3io_error ) ) );
 		}
+		$client = false;
 		try {
 			$client = \s3io()->amazon_web_services->get_client();
 		} catch ( AwsException | S3Exception | Exception $e ) {
@@ -851,7 +847,7 @@ class Bulk extends Base {
 		\ewwwio()->force = false;
 		$ewww_status     = \get_transient( 'ewww_image_optimizer_cloud_status' );
 		if ( 'exceeded' === $ewww_status ) {
-			\unlink( $filename );
+			$this->delete_file( $filename );
 			$output['error'] = \esc_html__( 'License Exceeded', 's3-image-optimizer' );
 			$output['error'] = $this->flush_output_to_cli( $output['error'], 'error' );
 			\wp_die( \wp_json_encode( $output ) );
@@ -906,7 +902,7 @@ class Bulk extends Base {
 				\WP_CLI::line( \sprintf( \__( 'Finished re-upload of %s', 's3-image-optimizer' ), $filename ) );
 			}
 		}
-		\unlink( $filename );
+		$this->delete_file( $filename );
 		$webp_error    = 0;
 		$webp_filename = \ewww_image_optimizer_get_webp_path( $filename );
 		$webp_key      = \ewww_image_optimizer_get_webp_path( $image_record['path'] );
@@ -957,7 +953,7 @@ class Bulk extends Base {
 				/* translators: %s: filename */
 				\WP_CLI::line( \sprintf( \__( 'Finished upload of %s', 's3-image-optimizer' ), $webp_filename ) );
 			}
-			\unlink( $webp_filename );
+			$this->delete_file( $webp_filename );
 		}
 
 		$backup_hash = ! empty( $image_record['backup'] ) ? $image_record['backup'] : '';
@@ -1046,7 +1042,8 @@ class Bulk extends Base {
 			$output['error'] = \esc_html__( 'No URL supplied', 's3-image-optimizer' );
 			\wp_die( \wp_json_encode( $output ) );
 		}
-		$url = \esc_url_raw( \wp_unslash( $_REQUEST['s3io_url'] ) );
+		$url      = \esc_url_raw( \wp_unslash( $_REQUEST['s3io_url'] ) );
+		$url_args = array();
 		if ( ! empty( $url ) ) {
 			$url_args = $this->get_args_from_url( $url );
 		}
@@ -1063,12 +1060,14 @@ class Bulk extends Base {
 				)
 			);
 		}
-		if ( empty( $url ) || empty( $url_args ) ) {
+		if ( empty( $url ) || empty( $url_args ) || empty( $url_args['path'] ) ) {
 			/* translators: %s: path to an image */
 			$output['results'] = '<p>' . \sprintf( \esc_html__( 'Image not found: %s', 's3-image-optimizer' ), '<strong>' . \esc_html( $url ) . '</strong>' ) . '</p>';
 			\wp_die( \wp_json_encode( $output ) );
 		}
-		$url_args['path'] = \ltrim( $url_args['path'], '/' );
+		if ( ! empty( $url_args['path'] ) ) {
+			$url_args['path'] = \ltrim( $url_args['path'], '/' );
+		}
 
 		$upload_dir = $this->make_upload_dir();
 		if ( ! $upload_dir ) {
@@ -1092,6 +1091,7 @@ class Bulk extends Base {
 				)
 			);
 		}
+		$client = false;
 		try {
 			$client = \s3io()->amazon_web_services->get_client();
 		} catch ( AwsException | S3Exception | Exception $e ) {
@@ -1153,7 +1153,7 @@ class Bulk extends Base {
 		\ewwwio()->force = false;
 		$ewww_status     = \get_transient( 'ewww_image_optimizer_cloud_status' );
 		if ( 'exceeded' === $ewww_status ) {
-			\unlink( $filename );
+			$this->delete_file( $filename );
 			$output['error'] = \esc_html__( 'License Exceeded', 's3-image-optimizer' );
 			\wp_die( \wp_json_encode( $output ) );
 		}
@@ -1193,7 +1193,7 @@ class Bulk extends Base {
 				\wp_die( \wp_json_encode( $output ) );
 			}
 		}
-		\unlink( $filename );
+		$this->delete_file( $filename );
 		$webp_error    = 0;
 		$webp_filename = \ewww_image_optimizer_get_webp_path( $filename );
 		$webp_key      = \ewww_image_optimizer_get_webp_path( $url_args['path'] );
@@ -1232,7 +1232,7 @@ class Bulk extends Base {
 				);
 				\wp_die( \wp_json_encode( $output ) );
 			}
-			\unlink( $webp_filename );
+			$this->delete_file( $webp_filename );
 		}
 
 		$backup_hash = '';
@@ -1271,7 +1271,7 @@ class Bulk extends Base {
 	protected function get_args_from_url( $url ) {
 		$this->debug_message( '<b>' . __METHOD__ . '()</b>' );
 		$url     = \urldecode( $url );
-		$urlinfo = \parse_url( $url );
+		$urlinfo = \wp_parse_url( $url );
 		if ( ! $urlinfo ) {
 			$this->debug_message( "failed to parse $url" );
 			return false;
