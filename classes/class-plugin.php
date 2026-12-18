@@ -446,7 +446,7 @@ define( 'DBI_AWS_SECRET_ACCESS_KEY', '****************************************' 
 				<tr>
 					<th><label for="s3io_fake_secret_access_key"><?php \esc_html_e( 'AWS Secret Access Key', 's3-image-optimizer' ); ?></label></th>
 					<td><input type="text" id="s3io_fake_secret_access_key" name="s3io_fake_secret_access_key" readonly='readonly' value="********************" size="64" />
-						<a href="<?php echo \esc_url( \admin_url( 'admin.php?action=s3io_remove_aws_keys' ) ); ?>"><?php \esc_html_e( 'Remove Access Keys', 's3-image-optimizer' ); ?></a>
+						<a href="<?php echo \esc_url( \wp_nonce_url( admin_url( 'admin.php?action=s3io_remove_aws_keys' ), 's3io_remove_aws_keys' ) ); ?>"><?php \esc_html_e( 'Remove Access Keys', 's3-image-optimizer' ); ?></a>
 						<input type="hidden" id="s3io_aws_secret_access_key" name="s3io_aws_secret_access_key" value="<?php echo \esc_attr( \get_option( 's3io_aws_secret_access_key' ) ); ?>" size="64" />
 					</td>
 				</tr>
@@ -556,7 +556,8 @@ define( 'DBI_AWS_SECRET_ACCESS_KEY', '****************************************' 
 	 * Removes AWS keys from the database.
 	 */
 	public function remove_aws_keys() {
-		if ( false === \current_user_can( 'manage_options' ) ) {
+		\check_admin_referer( 's3io_remove_aws_keys' );
+		if ( ! \current_user_can( 'manage_options' ) ) {
 			\wp_die( \esc_html__( 'Access denied', 's3-image-optimizer' ) );
 		}
 		\delete_option( 's3io_aws_access_key_id' );
