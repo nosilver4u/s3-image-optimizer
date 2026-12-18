@@ -86,12 +86,14 @@ class Bulk extends Base {
 			return;
 		}
 		$this->make_upload_dir();
+		$admin_permissions = \apply_filters( 'ewww_image_optimizer_admin_permissions', 'manage_options' );
 		// Check to see if the user has asked to reset (empty) the optimized images table.
-		if ( ! empty( $_REQUEST['s3io_force_empty'] ) && ! empty( $_REQUEST['s3io_wpnonce'] ) && \wp_verify_nonce( \sanitize_key( $_REQUEST['s3io_wpnonce'] ), 's3io-bulk-empty' ) ) {
+		if ( ! empty( $_REQUEST['s3io_force_empty'] ) && ! empty( $_REQUEST['s3io_wpnonce'] ) && \wp_verify_nonce( \sanitize_key( $_REQUEST['s3io_wpnonce'] ), 's3io-bulk-empty' ) && \current_user_can( $admin_permissions ) ) {
 			$this->table_truncate();
 		}
+		$bulk_permissions = \apply_filters( 'ewww_image_optimizer_bulk_permissions', '' );
 		// Check to see if we are supposed to reset the bulk operation and verify we are authorized to do so.
-		if ( ! empty( $_REQUEST['s3io_reset_bulk'] ) && ! empty( $_REQUEST['s3io_wpnonce'] ) && \wp_verify_nonce( \sanitize_key( $_REQUEST['s3io_wpnonce'] ), 's3io-bulk-reset' ) ) {
+		if ( ! empty( $_REQUEST['s3io_reset_bulk'] ) && ! empty( $_REQUEST['s3io_wpnonce'] ) && \wp_verify_nonce( \sanitize_key( $_REQUEST['s3io_wpnonce'] ), 's3io-bulk-reset' ) && \current_user_can( $bulk_permissions ) ) {
 			\update_option( 's3io_resume', '', false );
 		}
 		// Check the 'bulk resume' option.

@@ -74,7 +74,7 @@ Most problems we've seen are either permissions-related, or covered by the timeo
 = 3.0.2 =
 *Release Date - TBD*
 
-* security: prevent CSRF
+* security: prevent CSRF and fix some missing capability checks
 
 = 3.0.1 =
 *Release Date - July 29, 2026*
