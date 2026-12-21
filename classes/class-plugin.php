@@ -139,7 +139,7 @@ final class Plugin extends Base {
 	 * @access private
 	 */
 	private function php_supported() {
-		if ( ! \defined( 'PHP_VERSION_ID' ) || \PHP_VERSION_ID < 80100 ) {
+		if ( ! \defined( 'PHP_VERSION_ID' ) || \PHP_VERSION_ID < 80200 ) {
 			\add_action( 'network_admin_notices', array( $this, 'unsupported_php_notice' ) );
 			\add_action( 'admin_notices', array( $this, 'unsupported_php_notice' ) );
 			return false;
@@ -154,7 +154,7 @@ final class Plugin extends Base {
 	 */
 	private function wp_supported() {
 		global $wp_version;
-		if ( \version_compare( $wp_version, '6.7' ) >= 0 ) {
+		if ( \version_compare( $wp_version, '6.9' ) >= 0 ) {
 			return true;
 		}
 		\add_action( 'network_admin_notices', array( $this, 'unsupported_wp_notice' ) );
@@ -166,7 +166,7 @@ final class Plugin extends Base {
 	 * Display a notice that the PHP version is too old.
 	 */
 	public function unsupported_php_notice() {
-		$supported_php = '8.1';
+		$supported_php = '8.2';
 		?>
 		<div id="s3io-warning-php" class="notice notice-error">
 			<p>
@@ -183,7 +183,7 @@ final class Plugin extends Base {
 	 * Display a notice that the WP version is too old.
 	 */
 	public function unsupported_wp_notice() {
-		$supported_wp = '6.7';
+		$supported_wp = '6.9';
 		?>
 		<div id="s3io-warning-wp" class="notice notice-error">
 			<p>

@@ -72,7 +72,7 @@ Most problems we've seen are either permissions-related, or covered by the timeo
 == Changelog ==
 
 = 3.0.2 =
-*Release Date - TBD*
+*Release Date - December 21, 2026*
 
 * security: prevent CSRF and fix some missing capability checks
 

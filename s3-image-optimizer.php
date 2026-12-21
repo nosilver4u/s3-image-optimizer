@@ -12,7 +12,7 @@ Plugin URI: https://wordpress.org/plugins/s3-image-optimizer/
 Description: Reduce file sizes for images in S3 buckets using lossless and lossy optimization methods via the EWWW Image Optimizer.
 Author: Exactly WWW
 Version: 3.0.2
-Requires at least: 6.8
+Requires at least: 6.9
 Requires PHP: 8.2
 Requires Plugins: ewww-image-optimizer
 Author URI: https://ewww.io/
